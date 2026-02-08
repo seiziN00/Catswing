@@ -1,112 +1,48 @@
+from PIL import Image, ImageSequence
 import time
 
-# ▌ ▐
+CLEAR = "\033[cls"
+RESET = "\033[0m"
+BLOCK = "█"
 
-# 220 ▄
-
-# 219 █
-
-# 223 ▀
-
-# 254 ■
-
-
-# Código ANSI True Colors
-# \033[38;2;R;G;Bm
-# 38: foreground
-# 2: modo RGB
-
-GREEN = "\033[38;2;0;255;0m"
-GREEN2 = "\033[38;2;22;100;22m"
-GREEN3 = "\033[38;2;0;70;0m"
-BLACK = "\033[0;30m"
-END   = "\033[0m"
-
-palette = {
-    "g": GREEN,
-    "h": GREEN2,
-    "z": GREEN3,
-    "#": BLACK
-}
-
-# Imágenes de 32 x 32 pixeles, 2 letras = 1 pixel
-cats = ["""
-                                 gghh               
-             hhgghh              hhgg
-             hhgggggg              gg
-             hhgggggggggg          ggh
-             gggggggggggggg     gggggg
-           gggggggggggggggghhggggggggg
-             gghhggggggggggggggghhgg
-                    gggggggggg
-           hhhhhggggggggggggg
-        hhggggghhgggggggggggggg
-        hh         gggggggggggg
-                   gggggggggggg
-                   gggggggggggg
-                   gggggggggggg
-                 hhggggggggggggggh
-                 gggggggggggg   hggg            hhhh 
-                 ggggggggggggh    gggghh      hhggg
-                 ggggggggggggggg    hhggggggggggh
-                 ggggggghhgggggggggh
-                   gggghh    hhggggh
-                   gggggg        hhg
-                     gg           gg
-                 zzgghh         gggg
-                 
-""",
-"""
-                                  gghh
-               hhghh                gg
-               hhggggghh            gggg
-                gggggggggh          gggg
-               ggggggggggggg        gggg
-             hhgggggggggggggghhhgggggggg
-               ggggggggggggggggggggggggg
-                      gggggggggg
-           hhhhggggggggggggggg
-         ggggggggghhgggggggggg
-         gghh       gggggggggggh
-                    gggggggggggg
-                    gggggggggggg
-                  hhgggggggggggghh
-                  hhgggggggggggghh
-                  gggggggggggg  gggghh             gggg
-                  gggggggggggghh  hhgg        ggggggg
-                  gggggggggggggghh  hhggggggggggghh
-                   hggggggggggggggghh
-                    gggggg    hhhhgghh
-                      gggg          gg
-                      gggg          gg
-                   hhgghh         gggg
-                   hhhhhh         hhhh
- 
-"""
+# Paleta básica CMD
+PALETTE = [
+    (0, 0, 0, "\033[30m"),       # negro
+    (255, 0, 0, "\033[31m"),     # rojo
+    (0, 255, 0, "\033[32m"),     # verde
+    (255, 255, 0, "\033[33m"),   # amarillo
+    (0, 0, 255, "\033[34m"),     # azul
+    (255, 0, 255, "\033[35m"),   # magenta
+    (0, 255, 255, "\033[36m"),   # cyan
+    (255, 255, 255, "\033[37m"), # blanco
 ]
 
+def nearest_color(r, g, b):
+    return min(
+        PALETTE,
+        key=lambda c: (r-c[0])**2 + (g-c[1])**2 + (b-c[2])**2
+    )[3]
 
-WIDTH = 60
+gif = Image.open("cat.gif")
 
-for cat in cats:
-    lines = cat.splitlines()
-    filled_lines = [
-        line.ljust(WIDTH).replace(" ", "#")
-        for line in lines
-    ]
-
-result = "\n".join(filled_lines)
-
-for row in result.splitlines():
-    line = "".join(f"{palette[c]}█{END}" for c in row)
-    print(line)
-
+dim = 32
 
 try:
     while True:
-        for cat in cats:
-            print("\033[H\033[J")
-            print(cat)
-            time.sleep(0.05)
+        for frame in ImageSequence.Iterator(gif):
+            frame = frame.convert("RGB")
+            frame = frame.resize((dim, dim), Image.NEAREST)
+            pixels = frame.load()
+
+            print("\033[H", end="") # Ocultar cursor al inicio
+
+            for y in range(dim):
+                for x in range(dim):
+                    r, g, b = pixels[x, y]
+                    print(nearest_color(r, g, b) + BLOCK*2, end="")
+                print(RESET)
+
+            time.sleep(0.02)
+
 except KeyboardInterrupt:
-    print("Fin del programa")
+    print(RESET)
